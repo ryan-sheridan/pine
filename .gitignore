@@ -3,6 +3,8 @@ __pycache__/
 *.py[cod]
 *$py.class
 
+ec2-setup.sh
+
 # C extensions
 *.so
 

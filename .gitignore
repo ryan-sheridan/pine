@@ -116,3 +116,6 @@ $RECYCLE.BIN/
 *.swp
 *.swo
 *~
+
+# Vendored repos (cloned separately, not part of this repo)
+vendor/

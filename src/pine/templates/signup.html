@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block nav %}<a href="/login">log in</a>{% endblock %}
+{% block content %}
+<h2>Create your account</h2>
+<form method="post" action="/signup">
+  <label>student email<br>
+    <input name="email" type="email" placeholder="x21384612@student.ncirl.ie" size="34"
+      pattern=".+@student\.ncirl\.ie" title="must be an @student.ncirl.ie address" required>
+  </label><br>
+  <label>password<br>
+    <input name="password" type="password" size="34" required>
+  </label><br>
+  <button>sign up</button>
+</form>
+<p><small>Already have an account? <a href="/login">Log in</a></small></p>
+{% endblock %}

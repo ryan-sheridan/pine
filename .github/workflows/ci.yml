@@ -86,4 +86,4 @@ jobs:
             'docker pull ${{ env.IMAGE }}:stage &&
              docker rm -f pine || true
              docker run -d --name pine --restart unless-stopped \
-               -p 8000:8000 ${{ env.IMAGE }}:stage'
+               -p 80:8000 ${{ env.IMAGE }}:stage'

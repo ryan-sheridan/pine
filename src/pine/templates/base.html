@@ -1,0 +1,24 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ title }} · pine</title>
+  <style>
+    body{font-family:ui-monospace,Menlo,Consolas,monospace;margin:0 auto;max-width:60rem;
+    padding:1rem;line-height:1.45;color:#1b1f24;background:#fbfbfa}
+    a{color:#0b57d0}
+    header{border-bottom:1px solid #d5d7da;padding-bottom:.5rem;margin-bottom:1rem;
+    display:flex;justify-content:space-between}header b{letter-spacing:.5px}
+    input,button{font-family:inherit;font-size:1rem;padding:.35rem .5rem;margin:.15rem 0}
+    button{cursor:pointer;background:#1b1f24;color:#fbfbfa;border:0;padding:.35rem .9rem}
+    small,.muted{color:#57606a}
+    h2{font-size:1.1rem;margin:1.2rem 0 .4rem}
+  </style>
+</head>
+<body>
+  <header><b>pine</b><nav>{% block nav %}{% endblock %}</nav></header>
+  <main>{% block content %}{% endblock %}</main>
+  <footer><small>pine</small></footer>
+</body>
+</html>

@@ -3,6 +3,8 @@ __pycache__/
 *.py[cod]
 *$py.class
 
+ec2-setup.sh
+
 # C extensions
 *.so
 
@@ -114,3 +116,6 @@ $RECYCLE.BIN/
 *.swp
 *.swo
 *~
+
+# Vendored repos (cloned separately, not part of this repo)
+vendor/

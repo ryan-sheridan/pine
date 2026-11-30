@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block nav %}<a href="/signup">sign up</a>{% endblock %}
+{% block content %}
+<h2>Log in</h2>
+<form method="post" action="/login">
+  <label>email<br><input name="email" size="34" required></label><br>
+  <label>password<br><input name="password" type="password" size="34" required></label><br>
+  <button>log in</button>
+</form>
+<p><small>No account? <a href="/signup">Sign up</a></small></p>
+{% endblock %}

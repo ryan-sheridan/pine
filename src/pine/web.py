@@ -15,8 +15,7 @@ from fastapi.templating import Jinja2Templates
 
 router = APIRouter(include_in_schema=False)
 
-templates = Jinja2Templates(
-    directory=Path(__file__).parent / "templates")
+templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 
 
 def _render(request: Request, name: str, **ctx) -> HTMLResponse:

@@ -63,6 +63,37 @@ async def authenticate(email: str, password: str) -> dict[str, Any] | None:
     return _clean(row)
 
 
+async def update_user(
+    user_id: int,
+    email: str,
+    password_hash: str,
+) -> dict[str, Any]:
+    try:
+        async with connection() as conn:
+            row = await (
+                await conn.execute(
+                    "UPDATE users SET email = %s, password_hash = %s, updated_at = now() "
+                    "WHERE id = %s RETURNING id, email, created_at",
+                    (normalise_email(email), password_hash, user_id),
+                )
+            ).fetchone()
+            await conn.commit()
+    except psycopg.errors.UniqueViolation as exc:
+        raise EmailTaken("that email already has an account") from exc
+    assert row is not None
+    return row
+
+
+async def password_hash_for(user_id: int) -> str | None:
+    async with connection() as conn:
+        row = await (
+            await conn.execute(
+                "SELECT password_hash FROM users WHERE id = %s", (user_id,)
+            )
+        ).fetchone()
+    return row["password_hash"] if row else None
+
+
 async def start_session(user_id: int, ttl_hours: int) -> str:
     token = secrets.token_urlsafe(32)
     expires = datetime.now(UTC) + timedelta(hours=ttl_hours)

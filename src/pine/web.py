@@ -133,6 +133,57 @@ async def account_form(request: Request) -> HTMLResponse:
     )
 
 
+@router.post("/account", response_class=HTMLResponse)
+async def account_update(request: Request) -> HTMLResponse:
+    user = await _current_user(request)
+    if user is None:
+        return RedirectResponse("/login", status_code=303)
+
+    form = await request.form()
+    email = _form_str(form, "email") or user["email"]
+    current = _form_str(form, "current_password")
+    new_password = _form_str(form, "new_password")
+    confirm = _form_str(form, "confirm")
+
+    def fail(message: str) -> HTMLResponse:
+        return _render(
+            request,
+            "account.html",
+            user=user,
+            member_since=user["created_at"].strftime("%d %b %Y"),
+            error=message,
+            email=email,
+        )
+
+    stored = await users.password_hash_for(user["id"])
+    if stored is None or not verify_password(current, stored):
+        return fail("current password is incorrect")
+
+    error = email_problem(email)
+    if error:
+        return fail(error)
+    if new_password:
+        error = password_problem(new_password)
+        if error:
+            return fail(error)
+        if new_password != confirm:
+            return fail("new passwords do not match")
+
+    password_hash = hash_password(new_password) if new_password else stored
+    try:
+        updated = await users.update_user(user["id"], email, password_hash)
+    except users.EmailTaken as exc:
+        return fail(str(exc))
+
+    return _render(
+        request,
+        "account.html",
+        user=updated,
+        member_since=updated["created_at"].strftime("%d %b %Y"),
+        message="account updated",
+    )
+
+
 @router.get("/admin", response_class=HTMLResponse)
 async def admin(request: Request) -> HTMLResponse:
     return _render(request, "admin.html", user=await _current_user(request))

@@ -7,6 +7,7 @@ on:
   push:
     branches:
       - "feature/**"
+      - main
 
 permissions:
   contents: read
@@ -45,10 +46,21 @@ jobs:
     needs: test
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Pick image tag
+        id: tag
+        run: |
+          if [ "${{ github.ref_name }}" = "main" ]; then
+            echo "tag=prod" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=stage" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -66,24 +78,53 @@ jobs:
           context: .
           push: true
           tags: |
-            ${{ env.IMAGE }}:stage
-            ${{ env.IMAGE }}:stage-${{ github.sha }}
+            ${{ env.IMAGE }}:${{ steps.tag.outputs.tag }}
+            ${{ env.IMAGE }}:${{ steps.tag.outputs.tag }}-${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  deploy:
+  deploy-stage:
     needs: build
+    if: startsWith(github.ref_name, 'feature/')
     runs-on: ubuntu-latest
 
     steps:
-      - name: Deploy to stage over SSH
+      - name: Deploy to stage
+        env:
+          SSH_KEY: ${{ secrets.STAGE_DEPLOY_KEY }}
+          HOST: ${{ secrets.STAGE_HOST }}
+          USER: ${{ secrets.STAGE_USER }}
+          TAG: stage
         run: |
           mkdir -p ~/.ssh
-          echo "${{ secrets.STAGE_DEPLOY_KEY }}" > ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new \
-            ${{ secrets.STAGE_USER }}@${{ secrets.STAGE_HOST }} \
-            'docker pull ${{ env.IMAGE }}:stage &&
-             docker rm -f pine || true
-             docker run -d --name pine --restart unless-stopped \
-               -p 80:8000 ${{ env.IMAGE }}:stage'
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new "$USER@$HOST" bash -s <<EOF
+          set -e
+          docker pull $IMAGE:$TAG
+          docker rm -f pine || true
+          docker run -d --name pine --restart unless-stopped -p 80:8000 $IMAGE:$TAG
+          EOF
+
+  deploy-prod:
+    needs: build
+    if: github.ref_name == 'main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy to prod
+        env:
+          SSH_KEY: ${{ secrets.PROD_DEPLOY_KEY }}
+          HOST: ${{ secrets.PROD_HOST }}
+          USER: ${{ secrets.PROD_USER }}
+          TAG: prod
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new "$USER@$HOST" bash -s <<EOF
+          set -e
+          docker pull $IMAGE:$TAG
+          docker rm -f pine || true
+          docker run -d --name pine --restart unless-stopped -p 80:8000 $IMAGE:$TAG
+          EOF

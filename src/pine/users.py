@@ -119,3 +119,7 @@ async def session_user(token: str) -> dict[str, Any] | None:
     return row
 
 
+async def end_session(token: str) -> None:
+    async with connection() as conn:
+        await conn.execute("DELETE FROM sessions WHERE token = %s", (token,))
+        await conn.commit()

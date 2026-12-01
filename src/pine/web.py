@@ -1,6 +1,6 @@
 """Server-rendered front end for pine.
 
-Pages: / (home), /signup, /login, /account, /admin.
+Pages: / (home), /signup, /login, /logout, /account, /admin.
 Session is an opaque token in an HttpOnly cookie; rows live in `sessions`.
 """
 
@@ -13,7 +13,12 @@ from starlette.datastructures import FormData
 
 from . import users
 from .config import settings
-from .security import email_problem, password_problem
+from .security import (
+    email_problem,
+    hash_password,
+    password_problem,
+    verify_password,
+)
 
 router = APIRouter(include_in_schema=False)
 
@@ -117,6 +122,16 @@ async def login(request: Request) -> HTMLResponse:
     token = await users.start_session(user["id"], settings.session_ttl_hours)
     response = RedirectResponse("/", status_code=303)
     _set_session(response, token)
+    return response
+
+
+@router.post("/logout")
+async def logout(request: Request) -> RedirectResponse:
+    token = request.cookies.get(settings.session_cookie, "")
+    if token:
+        await users.end_session(token)
+    response = RedirectResponse("/", status_code=303)
+    response.delete_cookie(settings.session_cookie, path="/")
     return response
 
 

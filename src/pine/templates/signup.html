@@ -1,16 +1,31 @@
 {% extends "base.html" %}
-{% block nav %}<a href="/login">log in</a>{% endblock %}
 {% block content %}
-<h2>Create your account</h2>
-<form method="post" action="/signup">
-  <label>student email<br>
-    <input name="email" type="email" placeholder="x21384612@student.ncirl.ie" size="34"
-      pattern=".+@student\.ncirl\.ie" title="must be an @student.ncirl.ie address" required>
-  </label><br>
-  <label>password<br>
-    <input name="password" type="password" size="34" required>
-  </label><br>
-  <button>sign up</button>
+<h1 class="h4 mb-4">Create your account</h1>
+
+<form method="post" action="/signup" class="card">
+  <div class="card-body">
+    <div class="mb-3">
+      <label class="form-label" for="email">Student email</label>
+      <input class="form-control" id="email" name="email" type="email"
+             value="{{ email or '' }}" placeholder="x21384612@student.ncirl.ie"
+             pattern=".+@student\.ncirl\.ie" title="must be an @student.ncirl.ie address" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="password">Password</label>
+      <input class="form-control" id="password" name="password" type="password"
+             minlength="8" required>
+      <div class="form-text">At least 8 characters.</div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="confirm">Confirm password</label>
+      <input class="form-control" id="confirm" name="confirm" type="password"
+             minlength="8" required>
+    </div>
+    <button class="btn btn-dark w-100">sign up</button>
+  </div>
 </form>
-<p><small>Already have an account? <a href="/login">Log in</a></small></p>
+
+<p class="small text-secondary mt-3">
+  Already have an account? <a href="/login">Log in</a>
+</p>
 {% endblock %}

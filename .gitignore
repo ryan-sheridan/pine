@@ -119,3 +119,12 @@ $RECYCLE.BIN/
 
 # Vendored repos (cloned separately, not part of this repo)
 vendor/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log
+crash.*.log
+.pine-tf/

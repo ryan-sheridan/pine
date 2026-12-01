@@ -96,6 +96,7 @@ target/
 # Environments / secrets
 .env
 .env.*
+!.env.example
 
 # Logs
 *.log

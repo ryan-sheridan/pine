@@ -101,6 +101,7 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new "$USER@$HOST" bash -s <<EOF
           set -e
+          docker image prune -af >/dev/null 2>&1 || true
           docker network inspect pine >/dev/null 2>&1 || docker network create pine
           if docker inspect pine-db >/dev/null 2>&1; then
             docker start pine-db >/dev/null
@@ -114,6 +115,7 @@ jobs:
           docker run -d --name pine --restart unless-stopped --network pine \
             -e DATABASE_URL=postgresql://pine:pine@pine-db:5432/pine \
             -p 80:8000 $IMAGE:$TAG
+          docker image prune -af >/dev/null 2>&1 || true
           EOF
 
   deploy-prod:
@@ -134,6 +136,7 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new "$USER@$HOST" bash -s <<EOF
           set -e
+          docker image prune -af >/dev/null 2>&1 || true
           docker network inspect pine >/dev/null 2>&1 || docker network create pine
           if docker inspect pine-db >/dev/null 2>&1; then
             docker start pine-db >/dev/null
@@ -147,4 +150,5 @@ jobs:
           docker run -d --name pine --restart unless-stopped --network pine \
             -e DATABASE_URL=postgresql://pine:pine@pine-db:5432/pine \
             -p 80:8000 $IMAGE:$TAG
+          docker image prune -af >/dev/null 2>&1 || true
           EOF

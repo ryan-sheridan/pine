@@ -1,7 +1,21 @@
 {% extends "base.html" %}
-{% block nav %}<a href="/login">log in</a> <a href="/signup">sign up</a>{% endblock %}
 {% block content %}
-<h2>pine</h2>
-<p>a moodle and personal notes rag thing</p>
-<p><a href="/signup">Create an account</a> · <a href="/login">Log in</a></p>
+<h1 class="h3 mb-2">pine</h1>
+<p class="lead text-secondary">a moodle and personal notes rag thing</p>
+
+{% if user %}
+  <div class="card">
+    <div class="card-body">
+      <p class="mb-1">Logged in as <strong>{{ user.email }}</strong></p>
+      <p class="text-secondary small">Your account and settings live under the menu above.</p>
+      <a class="btn btn-dark" href="/account">Edit account</a>
+    </div>
+  </div>
+{% else %}
+  <div class="d-flex gap-2">
+    <a class="btn btn-dark" href="/signup">Create an account</a>
+    <a class="btn btn-outline-secondary" href="/login">Log in</a>
+  </div>
+  <p class="text-secondary small mt-3">Accounts are limited to @student.ncirl.ie email addresses.</p>
+{% endif %}
 {% endblock %}

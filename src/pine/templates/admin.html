@@ -1,9 +1,14 @@
 {% extends "base.html" %}
-{% block nav %}<a href="/">home</a>{% endblock %}
 {% block content %}
-<h2>Admin</h2>
-<form method="post" action="/admin">
-  <input name="password" type="password" size="34" placeholder="admin password">
-  <button>log in</button>
+<h1 class="h4 mb-4">Admin</h1>
+
+<form method="post" action="/admin" class="card">
+  <div class="card-body">
+    <div class="mb-3">
+      <label class="form-label" for="password">Admin password</label>
+      <input class="form-control" id="password" name="password" type="password" required>
+    </div>
+    <button class="btn btn-dark w-100">log in</button>
+  </div>
 </form>
 {% endblock %}

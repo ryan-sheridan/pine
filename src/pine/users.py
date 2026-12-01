@@ -9,11 +9,17 @@ from typing import Any
 import psycopg
 
 from .db import connection
-from .security import hash_password, normalise_email
+from .security import hash_password, normalise_email, verify_password
 
 
 class EmailTaken(Exception):
     pass
+
+
+def _clean(user: dict[str, Any] | None) -> dict[str, Any] | None:
+    if user is None:
+        return None
+    return {k: v for k, v in user.items() if k != "password_hash"}
 
 
 async def create_user(email: str, password: str) -> dict[str, Any]:
@@ -33,6 +39,30 @@ async def create_user(email: str, password: str) -> dict[str, Any]:
     return row
 
 
+async def find_user(email: str) -> dict[str, Any] | None:
+    async with connection() as conn:
+        row = await (
+            await conn.execute(
+                "SELECT id, email, password_hash, created_at FROM users WHERE email = %s",
+                (normalise_email(email),),
+            )
+        ).fetchone()
+    return _clean(row)
+
+
+async def authenticate(email: str, password: str) -> dict[str, Any] | None:
+    async with connection() as conn:
+        row = await (
+            await conn.execute(
+                "SELECT id, email, password_hash, created_at FROM users WHERE email = %s",
+                (normalise_email(email),),
+            )
+        ).fetchone()
+    if row is None or not verify_password(password, row["password_hash"]):
+        return None
+    return _clean(row)
+
+
 async def start_session(user_id: int, ttl_hours: int) -> str:
     token = secrets.token_urlsafe(32)
     expires = datetime.now(UTC) + timedelta(hours=ttl_hours)
@@ -43,5 +73,18 @@ async def start_session(user_id: int, ttl_hours: int) -> str:
         )
         await conn.commit()
     return token
+
+
+async def session_user(token: str) -> dict[str, Any] | None:
+    async with connection() as conn:
+        row = await (
+            await conn.execute(
+                "SELECT u.id, u.email, u.created_at FROM sessions s "
+                "JOIN users u ON u.id = s.user_id "
+                "WHERE s.token = %s AND s.expires_at > now()",
+                (token,),
+            )
+        ).fetchone()
+    return row
 
 

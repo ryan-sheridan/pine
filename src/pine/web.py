@@ -1,6 +1,6 @@
 """Server-rendered front end for pine.
 
-Pages: / (home), /signup, /login, /logout, /account, /admin.
+Pages: / (home), /signup, /login, /account, /admin.
 Session is an opaque token in an HttpOnly cookie; rows live in `sessions`.
 """
 
@@ -35,6 +35,13 @@ def _render(
     )
 
 
+async def _current_user(request: Request) -> dict | None:
+    token = request.cookies.get(settings.session_cookie, "")
+    if not token:
+        return None
+    return await users.session_user(token)
+
+
 def _set_session(response: Response, token: str) -> None:
     response.set_cookie(
         settings.session_cookie,
@@ -54,7 +61,7 @@ def _form_str(form: FormData, key: str) -> str:
 
 @router.get("/", response_class=HTMLResponse)
 async def home(request: Request) -> HTMLResponse:
-    return _render(request, "home.html")
+    return _render(request, "home.html", user=await _current_user(request))
 
 
 @router.get("/signup", response_class=HTMLResponse)
@@ -88,6 +95,44 @@ async def signup(request: Request) -> HTMLResponse:
     return response
 
 
+@router.get("/login", response_class=HTMLResponse)
+async def login_form(request: Request) -> HTMLResponse:
+    if await _current_user(request):
+        return RedirectResponse("/", status_code=303)
+    return _render(request, "login.html")
+
+
+@router.post("/login", response_class=HTMLResponse)
+async def login(request: Request) -> HTMLResponse:
+    form = await request.form()
+    email = _form_str(form, "email")
+    password = _form_str(form, "password")
+
+    user = await users.authenticate(email, password)
+    if user is None:
+        return _render(
+            request, "login.html", error="wrong email or password", email=email
+        )
+
+    token = await users.start_session(user["id"], settings.session_ttl_hours)
+    response = RedirectResponse("/", status_code=303)
+    _set_session(response, token)
+    return response
+
+
+@router.get("/account", response_class=HTMLResponse)
+async def account_form(request: Request) -> HTMLResponse:
+    user = await _current_user(request)
+    if user is None:
+        return RedirectResponse("/login", status_code=303)
+    return _render(
+        request,
+        "account.html",
+        user=user,
+        member_since=user["created_at"].strftime("%d %b %Y"),
+    )
+
+
 @router.get("/admin", response_class=HTMLResponse)
 async def admin(request: Request) -> HTMLResponse:
-    return _render(request, "admin.html")
+    return _render(request, "admin.html", user=await _current_user(request))

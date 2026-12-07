@@ -118,9 +118,6 @@ $RECYCLE.BIN/
 *.swo
 *~
 
-# Vendored repos (cloned separately, not part of this repo)
-vendor/
-
 # Terraform
 .terraform/
 *.tfstate

@@ -1,16 +1,16 @@
-"""Postgres access for pine: one connection per unit of work, no ORM."""
-
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Any, LiteralString
 
 import psycopg
+from psycopg import sql
 from psycopg.rows import dict_row
 
 from .config import settings
 
-SCHEMA = [
+SCHEMA: list[LiteralString] = [
     """
     CREATE TABLE IF NOT EXISTS users (
         id            BIGSERIAL PRIMARY KEY,
@@ -35,8 +35,8 @@ SCHEMA = [
 
 
 @asynccontextmanager
-async def connection() -> AsyncIterator[psycopg.AsyncConnection]:
-    conn = await psycopg.AsyncConnection.connect(
+async def connection() -> AsyncIterator[psycopg.AsyncConnection[dict[str, Any]]]:
+    conn = await psycopg.AsyncConnection[dict[str, Any]].connect(
         settings.database_url, row_factory=dict_row
     )
     try:
@@ -48,5 +48,5 @@ async def connection() -> AsyncIterator[psycopg.AsyncConnection]:
 async def init_db() -> None:
     async with connection() as conn:
         for statement in SCHEMA:
-            await conn.execute(statement)
+            await conn.execute(sql.SQL(statement))
         await conn.commit()

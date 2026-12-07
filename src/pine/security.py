@@ -1,5 +1,3 @@
-"""Password hashing and input validation (stdlib only)."""
-
 from __future__ import annotations
 
 import hashlib
@@ -11,6 +9,8 @@ STUDENT_EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+-]+@student\.ncirl\.ie$")
 MIN_PASSWORD_LENGTH = 8
 
 _SCRYPT = {"n": 2**14, "r": 8, "p": 1, "dklen": 32}
+
+# a very standard library password hashing and input validation
 
 
 def normalise_email(value: str) -> str:

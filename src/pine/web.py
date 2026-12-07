@@ -1,58 +1,27 @@
-"""Server-rendered front end for pine.
-
-Pages: / (home), /signup, /login, /logout, /account, /admin.
-Session is an opaque token in an HttpOnly cookie; rows live in `sessions`.
-"""
-
-import time
 from pathlib import Path
+from typing import Any
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from starlette.datastructures import FormData
 
-from . import users
+from .api.deps import current_user
 from .config import settings
-from .moodle import api as moodle_api
-from .security import (
-    email_problem,
-    hash_password,
-    password_problem,
-    verify_password,
-)
+from .services import sessions as sessions_service
+from .services import users as users_service
+from .services.moodle import service as moodle_service
 
 router = APIRouter(include_in_schema=False)
 
-# user_id -> (fetched_at, info); simple in-memory cache, TTL 10 minutes.
-MOODLE_TTL_SECONDS = 600
-_moodle_cache: dict[int, tuple[float, dict]] = {}
-
-
-async def _moodle_info(user: dict, refresh: bool) -> tuple[dict | None, str | None]:
-    """Return cached Moodle info, fetching only when missing or stale."""
-    now = time.time()
-    if not refresh:
-        cached = _moodle_cache.get(user["id"])
-        if cached and now - cached[0] < MOODLE_TTL_SECONDS:
-            return cached[1], None
-    try:
-        info = await moodle_api.get_user_info(
-            user["moodle_url"], user["moodle_wstoken"]
-        )
-    except moodle_api.MoodleError as exc:
-        return None, str(exc)
-    _moodle_cache[user["id"]] = (now, info)
-    return info, None
-
-
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 
+# Pages: / (home), /signup, /login, /logout, /account, /admin.
 
 def _render(
     request: Request,
     name: str,
-    user: dict | None = None,
+    user: dict[str, Any] | None = None,
     error: str | None = None,
     message: str | None = None,
     **ctx,
@@ -62,13 +31,6 @@ def _render(
         name,
         {"title": name, "user": user, "error": error, "message": message, **ctx},
     )
-
-
-async def _current_user(request: Request) -> dict | None:
-    token = request.cookies.get(settings.session_cookie, "")
-    if not token:
-        return None
-    return await users.session_user(token)
 
 
 def _set_session(response: Response, token: str) -> None:
@@ -90,67 +52,70 @@ def _form_str(form: FormData, key: str) -> str:
 
 @router.get("/", response_class=HTMLResponse)
 async def home(request: Request) -> HTMLResponse:
-    user = await _current_user(request)
+    user = await current_user(request)
     moodle = None
     moodle_error = None
     if user and user.get("moodle_url") and user.get("moodle_wstoken"):
-        moodle, moodle_error = await _moodle_info(user, refresh=False)
+        moodle, moodle_error = await moodle_service.cached_user_info(
+            user, refresh=False
+        )
     return _render(
         request, "home.html", user=user, moodle=moodle, moodle_error=moodle_error
     )
 
 
 @router.get("/signup", response_class=HTMLResponse)
-async def signup_form(request: Request) -> HTMLResponse:
-    if await _current_user(request):
+async def signup_form(request: Request) -> Response:
+    if await current_user(request):
         return RedirectResponse("/", status_code=303)
     return _render(request, "signup.html")
 
 
 @router.post("/signup", response_class=HTMLResponse)
-async def signup(request: Request) -> HTMLResponse:
+async def signup(request: Request) -> Response:
     form = await request.form()
     email = _form_str(form, "email")
     password = _form_str(form, "password")
     confirm = _form_str(form, "confirm")
 
-    error = email_problem(email) or password_problem(password)
-    if error is None and password != confirm:
-        error = "passwords do not match"
-    if error:
-        return _render(request, "signup.html", error=error, email=email)
+    if password != confirm:
+        return _render(
+            request, "signup.html", error="passwords do not match", email=email
+        )
 
     try:
-        user = await users.create_user(email, password)
-    except users.EmailTaken as exc:
+        user = await users_service.create_user(email, password)
+    except ValueError as exc:
+        return _render(request, "signup.html", error=str(exc), email=email)
+    except users_service.EmailTaken as exc:
         return _render(request, "signup.html", error=str(exc), email=email)
 
-    token = await users.start_session(user["id"], settings.session_ttl_hours)
+    token = await sessions_service.start_session(user["id"], settings.session_ttl_hours)
     response = RedirectResponse("/", status_code=303)
     _set_session(response, token)
     return response
 
 
 @router.get("/login", response_class=HTMLResponse)
-async def login_form(request: Request) -> HTMLResponse:
-    if await _current_user(request):
+async def login_form(request: Request) -> Response:
+    if await current_user(request):
         return RedirectResponse("/", status_code=303)
     return _render(request, "login.html")
 
 
 @router.post("/login", response_class=HTMLResponse)
-async def login(request: Request) -> HTMLResponse:
+async def login(request: Request) -> Response:
     form = await request.form()
     email = _form_str(form, "email")
     password = _form_str(form, "password")
 
-    user = await users.authenticate(email, password)
+    user = await users_service.authenticate(email, password)
     if user is None:
         return _render(
             request, "login.html", error="wrong email or password", email=email
         )
 
-    token = await users.start_session(user["id"], settings.session_ttl_hours)
+    token = await sessions_service.start_session(user["id"], settings.session_ttl_hours)
     response = RedirectResponse("/", status_code=303)
     _set_session(response, token)
     return response
@@ -160,15 +125,15 @@ async def login(request: Request) -> HTMLResponse:
 async def logout(request: Request) -> RedirectResponse:
     token = request.cookies.get(settings.session_cookie, "")
     if token:
-        await users.end_session(token)
+        await sessions_service.end_session(token)
     response = RedirectResponse("/", status_code=303)
     response.delete_cookie(settings.session_cookie, path="/")
     return response
 
 
 @router.get("/account", response_class=HTMLResponse)
-async def account_form(request: Request) -> HTMLResponse:
-    user = await _current_user(request)
+async def account_form(request: Request) -> Response:
+    user = await current_user(request)
     if user is None:
         return RedirectResponse("/login", status_code=303)
     return _render(
@@ -179,9 +144,10 @@ async def account_form(request: Request) -> HTMLResponse:
     )
 
 
+# TODO: cleaner account update section, bit hacky taking user["email"]
 @router.post("/account", response_class=HTMLResponse)
-async def account_update(request: Request) -> HTMLResponse:
-    user = await _current_user(request)
+async def account_update(request: Request) -> Response:
+    user = await current_user(request)
     if user is None:
         return RedirectResponse("/login", status_code=303)
 
@@ -203,27 +169,12 @@ async def account_update(request: Request) -> HTMLResponse:
             email=email,
         )
 
-    stored = await users.password_hash_for(user["id"])
-    if stored is None or not verify_password(current, stored):
-        return fail("current password is incorrect")
-
-    error = email_problem(email)
+    updated, error = await users_service.update_account(
+        user, email, current, new_password, confirm, moodle_url, moodle_wstoken
+    )
     if error:
         return fail(error)
-    if new_password:
-        error = password_problem(new_password)
-        if error:
-            return fail(error)
-        if new_password != confirm:
-            return fail("new passwords do not match")
-
-    password_hash = hash_password(new_password) if new_password else stored
-    try:
-        updated = await users.update_user(
-            user["id"], email, password_hash, moodle_url, moodle_wstoken
-        )
-    except users.EmailTaken as exc:
-        return fail(str(exc))
+    assert updated is not None
 
     return _render(
         request,
@@ -236,4 +187,4 @@ async def account_update(request: Request) -> HTMLResponse:
 
 @router.get("/admin", response_class=HTMLResponse)
 async def admin(request: Request) -> HTMLResponse:
-    return _render(request, "admin.html", user=await _current_user(request))
+    return _render(request, "admin.html", user=await current_user(request))

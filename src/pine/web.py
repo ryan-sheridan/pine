@@ -18,6 +18,7 @@ templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 
 # Pages: / (home), /signup, /login, /logout, /account, /admin.
 
+
 def _render(
     request: Request,
     name: str,

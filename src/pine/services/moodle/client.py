@@ -28,4 +28,5 @@ async def _call(
         raise MoodleError("Moodle rejected the request (check URL and token)")
     return data
 
+
 # this file will be huge man

@@ -21,7 +21,9 @@ class EmailTaken(Exception):
 def _clean(user: dict[str, Any] | None) -> dict[str, Any] | None:
     if user is None:
         return None
-    return {k: v for k, v in user.items() if k != "password_hash"} # dont return password hashes
+    return {
+        k: v for k, v in user.items() if k != "password_hash"
+    }  # dont return password hashes
 
 
 # given email and password create and return a fresh account

@@ -8,6 +8,7 @@ from ..db import connection
 
 # basic session management
 
+
 async def start_session(user_id: int, ttl_hours: int) -> str:
     token = secrets.token_urlsafe(32)
     expires = datetime.now(UTC) + timedelta(hours=ttl_hours)

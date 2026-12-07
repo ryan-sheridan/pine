@@ -4,6 +4,7 @@ Pages: / (home), /signup, /login, /logout, /account, /admin.
 Session is an opaque token in an HttpOnly cookie; rows live in `sessions`.
 """
 
+import time
 from pathlib import Path
 
 from fastapi import APIRouter, Request
@@ -13,6 +14,7 @@ from starlette.datastructures import FormData
 
 from . import users
 from .config import settings
+from .moodle import api as moodle_api
 from .security import (
     email_problem,
     hash_password,
@@ -21,6 +23,27 @@ from .security import (
 )
 
 router = APIRouter(include_in_schema=False)
+
+# user_id -> (fetched_at, info); simple in-memory cache, TTL 10 minutes.
+MOODLE_TTL_SECONDS = 600
+_moodle_cache: dict[int, tuple[float, dict]] = {}
+
+
+async def _moodle_info(user: dict, refresh: bool) -> tuple[dict | None, str | None]:
+    """Return cached Moodle info, fetching only when missing or stale."""
+    now = time.time()
+    if not refresh:
+        cached = _moodle_cache.get(user["id"])
+        if cached and now - cached[0] < MOODLE_TTL_SECONDS:
+            return cached[1], None
+    try:
+        info = await moodle_api.get_user_info(
+            user["moodle_url"], user["moodle_wstoken"]
+        )
+    except moodle_api.MoodleError as exc:
+        return None, str(exc)
+    _moodle_cache[user["id"]] = (now, info)
+    return info, None
 
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 
@@ -68,17 +91,12 @@ def _form_str(form: FormData, key: str) -> str:
 async def home(request: Request) -> HTMLResponse:
     user = await _current_user(request)
     moodle = None
+    moodle_error = None
     if user and user.get("moodle_url") and user.get("moodle_wstoken"):
-        moodle = {
-            "name": "Jane Doe",
-            "user_id": 1042,
-            "courses": [
-                {"id": 2, "fullname": "Intro to Cloud Computing", "shortname": "CC101"},
-                {"id": 5, "fullname": "Advanced Databases", "shortname": "DB402"},
-                {"id": 9, "fullname": "Machine Learning", "shortname": "ML555"},
-            ],
-        }
-    return _render(request, "home.html", user=user, moodle=moodle)
+        moodle, moodle_error = await _moodle_info(user, refresh=False)
+    return _render(
+        request, "home.html", user=user, moodle=moodle, moodle_error=moodle_error
+    )
 
 
 @router.get("/signup", response_class=HTMLResponse)

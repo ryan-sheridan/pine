@@ -117,6 +117,7 @@ jobs:
           docker rm -f pine || true
           docker run -d --name pine --restart unless-stopped --network pine \
             -e DATABASE_URL=postgresql://pine:pine@pine-db:5432/pine \
+            -e DEBUG=true \
             -p 80:8000 $IMAGE:$TAG
           docker image prune -af >/dev/null 2>&1 || true
           EOF

@@ -49,7 +49,7 @@ resource "aws_instance" "pine_stage" {
     volume_type = "gp3"
   }
 
-  // grab docker on boot and pull the pine image
+  // grab docker on boot and pull the pine image (DEBUG for swagger docs)
   user_data = <<-EOF
     #!/bin/bash
     set -euxo pipefail
@@ -64,7 +64,7 @@ resource "aws_instance" "pine_stage" {
     usermod -aG docker ubuntu
     docker pull ${var.image} || true
     docker rm -f pine || true
-    docker run -d --name pine --restart unless-stopped -p 80:8000 ${var.image}
+    docker run -d --name pine --restart unless-stopped -e DEBUG=true -p 80:8000 ${var.image}
   EOF
 
   tags = {

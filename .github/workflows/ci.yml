@@ -102,6 +102,9 @@ jobs:
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new "$USER@$HOST" bash -s <<EOF
           set -e
           docker image prune -af >/dev/null 2>&1 || true
+          docker container prune -f >/dev/null 2>&1 || true
+          sudo apt-get clean
+          sudo journalctl --vacuum-size=50M >/dev/null 2>&1 || true
           docker network inspect pine >/dev/null 2>&1 || docker network create pine
           if docker inspect pine-db >/dev/null 2>&1; then
             docker start pine-db >/dev/null
@@ -137,6 +140,9 @@ jobs:
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new "$USER@$HOST" bash -s <<EOF
           set -e
           docker image prune -af >/dev/null 2>&1 || true
+          docker container prune -f >/dev/null 2>&1 || true
+          sudo apt-get clean
+          sudo journalctl --vacuum-size=50M >/dev/null 2>&1 || true
           docker network inspect pine >/dev/null 2>&1 || docker network create pine
           if docker inspect pine-db >/dev/null 2>&1; then
             docker start pine-db >/dev/null

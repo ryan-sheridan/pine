@@ -8,7 +8,7 @@ resource "aws_instance" "pine" {
   associate_public_ip_address = true
 
   root_block_device {
-    volume_size = 8
+    volume_size = 16
     volume_type = "gp3"
   }
 
@@ -45,7 +45,7 @@ resource "aws_instance" "pine_stage" {
   associate_public_ip_address = true
 
   root_block_device {
-    volume_size = 8
+    volume_size = 16
     volume_type = "gp3"
   }
 

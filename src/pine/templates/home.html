@@ -11,6 +11,25 @@
       <a class="btn btn-dark" href="/account">Edit account</a>
     </div>
   </div>
+
+  {% if moodle %}
+    <div class="card mt-4">
+      <div class="card-body">
+        <h2 class="h5 mb-3">Moodle info</h2>
+        <p class="mb-1"><strong>Name:</strong> {{ moodle.name }}</p>
+        <p class="mb-3"><strong>User ID:</strong> {{ moodle.user_id }}</p>
+        <p class="mb-1 small text-secondary">Your courses</p>
+        <ul class="list-group list-group-flush">
+          {% for course in moodle.courses %}
+            <li class="list-group-item px-0">
+              <strong>{{ course.fullname }}</strong>
+              <span class="text-secondary small">({{ course.shortname }})</span>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  {% endif %}
 {% else %}
   <div class="d-flex gap-2">
     <a class="btn btn-dark" href="/signup">Create an account</a>

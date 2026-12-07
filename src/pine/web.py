@@ -66,7 +66,19 @@ def _form_str(form: FormData, key: str) -> str:
 
 @router.get("/", response_class=HTMLResponse)
 async def home(request: Request) -> HTMLResponse:
-    return _render(request, "home.html", user=await _current_user(request))
+    user = await _current_user(request)
+    moodle = None
+    if user and user.get("moodle_url") and user.get("moodle_wstoken"):
+        moodle = {
+            "name": "Jane Doe",
+            "user_id": 1042,
+            "courses": [
+                {"id": 2, "fullname": "Intro to Cloud Computing", "shortname": "CC101"},
+                {"id": 5, "fullname": "Advanced Databases", "shortname": "DB402"},
+                {"id": 9, "fullname": "Machine Learning", "shortname": "ML555"},
+            ],
+        }
+    return _render(request, "home.html", user=user, moodle=moodle)
 
 
 @router.get("/signup", response_class=HTMLResponse)

@@ -45,6 +45,7 @@ async def _moodle_info(user: dict, refresh: bool) -> tuple[dict | None, str | No
     _moodle_cache[user["id"]] = (now, info)
     return info, None
 
+
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 
 

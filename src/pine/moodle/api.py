@@ -16,7 +16,9 @@ class MoodleError(Exception):
 
 
 # every call is a GET to <moodle_url>/webservice/rest/server.php with wstoken, a function name and json format
-async def _call(url: str, token: str, wsfunction: str, **params: str | int) -> list | dict:
+async def _call(
+    url: str, token: str, wsfunction: str, **params: str | int
+) -> list | dict:
     query = {
         "wstoken": token,
         "wsfunction": wsfunction,
@@ -38,12 +40,18 @@ async def _call(url: str, token: str, wsfunction: str, **params: str | int) -> l
 # used for the home page to retrieve general user information
 async def get_user_info(url: str, token: str) -> dict:
     info = await _call(url, token, "core_webservice_get_site_info")
-    courses = await _call(url, token, "core_enrol_get_users_courses", userid=info["userid"])
+    courses = await _call(
+        url, token, "core_enrol_get_users_courses", userid=info["userid"]
+    )
     return {
         "name": info["fullname"],
         "user_id": info["userid"],
         "courses": [
-            {"id": c["id"], "fullname": html.unescape(c["fullname"]), "shortname": c["shortname"]}
+            {
+                "id": c["id"],
+                "fullname": html.unescape(c["fullname"]),
+                "shortname": c["shortname"],
+            }
             for c in courses
         ],
     }

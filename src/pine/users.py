@@ -120,9 +120,9 @@ async def session_user(token: str) -> dict[str, Any] | None:
     async with connection() as conn:
         row = await (
             await conn.execute(
-                    "SELECT u.id, u.email, u.created_at, "
-                    "u.moodle_url, u.moodle_wstoken FROM sessions s "
-                    "JOIN users u ON u.id = s.user_id "
+                "SELECT u.id, u.email, u.created_at, "
+                "u.moodle_url, u.moodle_wstoken FROM sessions s "
+                "JOIN users u ON u.id = s.user_id "
                 "WHERE s.token = %s AND s.expires_at > now()",
                 (token,),
             )

@@ -1,0 +1,46 @@
+// describe our single ec2 instance
+resource "aws_instance" "pine" {
+  ami                         = data.aws_ami.ubuntu.id
+  instance_type               = var.instance_type
+  key_name                    = aws_key_pair.pine.key_name
+  vpc_security_group_ids      = [aws_security_group.pine.id]
+  subnet_id                   = sort(data.aws_subnets.default.ids)[0]
+  associate_public_ip_address = true
+
+  root_block_device {
+    volume_size = 8
+    volume_type = "gp3"
+  }
+
+  // grab docker on boot and pull the pine image
+  user_data = <<-EOF
+    #!/bin/bash
+    set -euxo pipefail
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update -y
+    apt-get install -y docker.io
+    systemctl enable --now docker
+    for i in $(seq 1 30); do
+      docker info >/dev/null 2>&1 && break
+      sleep 2
+    done
+    usermod -aG docker ubuntu
+    docker pull ${var.image} || true
+    docker rm -f pine || true
+    docker run -d --name pine --restart unless-stopped -p 80:8000 ${var.image}
+  EOF
+
+  tags = {
+    Name = "pine-${var.name}"
+  }
+}
+
+// due to learner lab resetting our instance after 4 hours, this gives our EC2 a static IP
+resource "aws_eip" "pine" {
+  instance = aws_instance.pine.id
+  domain   = "vpc"
+
+  tags = {
+    Name = "pine-${var.name}"
+  }
+}

@@ -1,5 +1,3 @@
-"""Application settings, read from the environment (and .env in dev)."""
-
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -10,6 +8,7 @@ class Settings(BaseSettings):
     session_cookie: str = "pine_session"
     session_ttl_hours: int = 24 * 7
     secure_cookies: bool = False
+    debug: bool = False
 
 
 settings = Settings()

@@ -12,6 +12,25 @@
     </div>
 
     <hr>
+    <p class="small text-secondary mb-3">Moodle connection</p>
+
+    <div class="mb-3">
+      <label class="form-label" for="moodle_url">Moodle URL</label>
+      <input class="form-control" id="moodle_url" name="moodle_url" type="url"
+             placeholder="https://moodle.example.com"
+             value="{{ user.moodle_url or '' }}">
+      <div class="form-text">The base URL of your Moodle site, e.g. https://moodle.example.com</div>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label" for="moodle_wstoken">Moodle web service token</label>
+      <input class="form-control" id="moodle_wstoken" name="moodle_wstoken" type="password"
+             placeholder="wstoken"
+             value="{{ user.moodle_wstoken or '' }}" autocomplete="off">
+      <div class="form-text">Generated in Moodle under Site administration &rsaquo; Web services, or via your security preferences.</div>
+    </div>
+
+    <hr>
     <p class="small text-secondary">Confirm your current password to save changes.</p>
     <div class="mb-3">
       <label class="form-label" for="current_password">Current password</label>

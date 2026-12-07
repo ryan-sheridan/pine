@@ -11,6 +11,70 @@
       <a class="btn btn-dark" href="/account">Edit account</a>
     </div>
   </div>
+
+  {% if moodle_error %}
+    <div class="alert alert-warning mt-4">{{ moodle_error }}</div>
+  {% elif moodle %}
+    <div class="card mt-4" id="moodle-card">
+      <div class="card-body">
+        <div id="moodle-error" class="alert alert-warning d-none mb-3"></div>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h5 mb-0">Moodle info</h2>
+          <button class="btn btn-sm btn-outline-secondary" id="moodle-refresh">refresh</button>
+        </div>
+        <p class="mb-1"><strong>Name:</strong> <span id="moodle-name">{{ moodle.name }}</span></p>
+        <p class="mb-3"><strong>User ID:</strong> <span id="moodle-user-id">{{ moodle.user_id }}</span></p>
+        <p class="mb-1 small text-secondary">Your courses</p>
+        <ul class="list-group list-group-flush" id="moodle-courses">
+          {% for course in moodle.courses %}
+            <li class="list-group-item px-0">
+              <strong>{{ course.fullname }}</strong>
+              <span class="text-secondary small">({{ course.shortname }})</span>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+    <script>
+      // i hate this type of JS, TODO: jquery?
+      document.getElementById("moodle-refresh").addEventListener("click", async () => {
+        const btn = document.getElementById("moodle-refresh");
+        const errBox = document.getElementById("moodle-error");
+        btn.disabled = true;
+        btn.textContent = "refreshing...";
+        try {
+          const res = await fetch("/api/v1/moodle/info?refresh=1");
+          const data = await res.json();
+          if (data.error) {
+            errBox.textContent = data.error;
+            errBox.classList.remove("d-none");
+          } else {
+            errBox.classList.add("d-none");
+            document.getElementById("moodle-name").textContent = data.name;
+            document.getElementById("moodle-user-id").textContent = data.user_id;
+            const list = document.getElementById("moodle-courses");
+            list.innerHTML = "";
+            for (const course of data.courses) {
+              const li = document.createElement("li");
+              li.className = "list-group-item px-0";
+              const strong = document.createElement("strong");
+              strong.textContent = course.fullname;
+              const span = document.createElement("span");
+              span.className = "text-secondary small";
+              span.textContent = ` (${course.shortname})`;
+              li.append(strong, span);
+              list.append(li);
+            }
+          }
+        } catch {
+          errBox.textContent = "could not refresh moodle info";
+          errBox.classList.remove("d-none");
+        }
+        btn.disabled = false;
+        btn.textContent = "refresh";
+      });
+    </script>
+  {% endif %}
 {% else %}
   <div class="d-flex gap-2">
     <a class="btn btn-dark" href="/signup">Create an account</a>

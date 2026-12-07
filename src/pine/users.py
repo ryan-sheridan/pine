@@ -67,14 +67,24 @@ async def update_user(
     user_id: int,
     email: str,
     password_hash: str,
+    moodle_url: str,
+    moodle_wstoken: str,
 ) -> dict[str, Any]:
     try:
         async with connection() as conn:
             row = await (
                 await conn.execute(
-                    "UPDATE users SET email = %s, password_hash = %s, updated_at = now() "
-                    "WHERE id = %s RETURNING id, email, created_at",
-                    (normalise_email(email), password_hash, user_id),
+                    "UPDATE users SET email = %s, password_hash = %s, "
+                    "moodle_url = %s, moodle_wstoken = %s, updated_at = now() "
+                    "WHERE id = %s RETURNING id, email, created_at, "
+                    "moodle_url, moodle_wstoken",
+                    (
+                        normalise_email(email),
+                        password_hash,
+                        moodle_url,
+                        moodle_wstoken,
+                        user_id,
+                    ),
                 )
             ).fetchone()
             await conn.commit()
@@ -110,8 +120,9 @@ async def session_user(token: str) -> dict[str, Any] | None:
     async with connection() as conn:
         row = await (
             await conn.execute(
-                "SELECT u.id, u.email, u.created_at FROM sessions s "
-                "JOIN users u ON u.id = s.user_id "
+                    "SELECT u.id, u.email, u.created_at, "
+                    "u.moodle_url, u.moodle_wstoken FROM sessions s "
+                    "JOIN users u ON u.id = s.user_id "
                 "WHERE s.token = %s AND s.expires_at > now()",
                 (token,),
             )

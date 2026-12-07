@@ -159,6 +159,8 @@ async def account_update(request: Request) -> HTMLResponse:
     current = _form_str(form, "current_password")
     new_password = _form_str(form, "new_password")
     confirm = _form_str(form, "confirm")
+    moodle_url = _form_str(form, "moodle_url").strip()
+    moodle_wstoken = _form_str(form, "moodle_wstoken").strip()
 
     def fail(message: str) -> HTMLResponse:
         return _render(
@@ -186,7 +188,9 @@ async def account_update(request: Request) -> HTMLResponse:
 
     password_hash = hash_password(new_password) if new_password else stored
     try:
-        updated = await users.update_user(user["id"], email, password_hash)
+        updated = await users.update_user(
+            user["id"], email, password_hash, moodle_url, moodle_wstoken
+        )
     except users.EmailTaken as exc:
         return fail(str(exc))
 

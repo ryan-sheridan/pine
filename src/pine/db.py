@@ -29,6 +29,8 @@ SCHEMA = [
     )
     """,
     "CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)",
+    "ALTER TABLE users ADD COLUMN IF NOT EXISTS moodle_url TEXT",
+    "ALTER TABLE users ADD COLUMN IF NOT EXISTS moodle_wstoken TEXT",
 ]
 
 

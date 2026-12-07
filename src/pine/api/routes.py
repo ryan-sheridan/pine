@@ -1,8 +1,21 @@
 from fastapi import APIRouter, Request
+from pydantic import BaseModel
 
 from pine.web import _current_user, _moodle_info
 
 router = APIRouter(prefix="/api/v1")
+
+
+class Course(BaseModel):
+    id: int
+    fullname: str
+    shortname: str
+
+
+class MoodleInfo(BaseModel):
+    name: str
+    user_id: int
+    courses: list[Course]
 
 
 @router.get("/")
@@ -11,7 +24,7 @@ async def root():
 
 
 @router.get("/moodle/info")
-async def moodle_info(request: Request) -> dict:
+async def moodle_info(request: Request) -> MoodleInfo | dict:
     user = await _current_user(request)
     if user is None:
         return {"error": "not logged in"}
@@ -20,4 +33,4 @@ async def moodle_info(request: Request) -> dict:
     info, error = await _moodle_info(user, refresh=True)
     if error:
         return {"error": error}
-    return info
+    return MoodleInfo(**info)

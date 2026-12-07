@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     session_cookie: str = "pine_session"
     session_ttl_hours: int = 24 * 7
     secure_cookies: bool = False
+    debug: bool = False
 
 
 settings = Settings()

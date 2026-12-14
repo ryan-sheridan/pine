@@ -38,14 +38,13 @@ async def get_user_info(url: str, token: str) -> dict[str, Any]:
 
 # again, im not hammering NCI per page refresh
 async def cached_user_info(
-    user: dict[str, Any], refresh: bool
+    user: dict[str, Any],
 ) -> tuple[dict[str, Any] | None, str | None]:
 
     now = time.time()
-    if not refresh:
-        cached = _cache.get(user["id"])
-        if cached and now - cached[0] < MOODLE_TTL_SECONDS:
-            return cached[1], None
+    cached = _cache.get(user["id"])
+    if cached and now - cached[0] < MOODLE_TTL_SECONDS:
+        return cached[1], None
     try:
         info = await get_user_info(user["moodle_url"], user["moodle_wstoken"])
     except client.MoodleError as exc:

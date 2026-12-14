@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h4 mb-1">MCP access</h1>
+<p class="small text-secondary mb-4">
+  Manage the API keys that let MCP clients connect to pine on your behalf.
+</p>
+
+<div class="card mb-4">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead>
+        <tr>
+          <th scope="col">Key</th>
+          <th scope="col">Name</th>
+          <th scope="col">Created</th>
+          <th scope="col">Last used</th>
+          <th scope="col">State</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for key in keys %}
+          <tr>
+            <td><code>{{ key.key }}</code></td>
+            <td>{{ key.name or "—" }}</td>
+            <td>{{ key.created }}</td>
+            <td>{{ key.last_used or "never" }}</td>
+            <td>
+              {% if key.active %}
+                <span class="badge text-bg-success">active</span>
+              {% else %}
+                <span class="badge text-bg-secondary">deactive</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="5" class="text-secondary small py-4 text-center">
+              You have no API keys yet.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<form method="post" action="/mcp" class="card">
+  <div class="card-body">
+    <h2 class="h5 mb-3">Create a key</h2>
+    <div class="mb-3">
+      <label class="form-label" for="name">Name</label>
+      <input class="form-control" id="name" name="name" type="text"
+             placeholder="optional, e.g. 'laptop'">
+    </div>
+    <button class="btn btn-dark w-100">create API key</button>
+  </div>
+</form>
+{% endblock %}

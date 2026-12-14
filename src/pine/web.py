@@ -16,7 +16,7 @@ router = APIRouter(include_in_schema=False)
 
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 
-# Pages: / (home), /signup, /login, /logout, /account, /admin.
+# Pages: / (home), /signup, /login, /logout, /account, /mcp, /admin.
 
 
 def _render(
@@ -57,9 +57,7 @@ async def home(request: Request) -> HTMLResponse:
     moodle = None
     moodle_error = None
     if user and user.get("moodle_url") and user.get("moodle_wstoken"):
-        moodle, moodle_error = await moodle_service.cached_user_info(
-            user, refresh=False
-        )
+        moodle, moodle_error = await moodle_service.cached_user_info(user)
     return _render(
         request, "home.html", user=user, moodle=moodle, moodle_error=moodle_error
     )
@@ -189,3 +187,26 @@ async def account_update(request: Request) -> Response:
 @router.get("/admin", response_class=HTMLResponse)
 async def admin(request: Request) -> HTMLResponse:
     return _render(request, "admin.html", user=await current_user(request))
+
+
+# TODO
+@router.get("/mcp", response_class=HTMLResponse)
+async def mcp_page(request: Request) -> Response:
+    user = await current_user(request)
+    if user is None:
+        return RedirectResponse("/login", status_code=303)
+    return _render(request, "mcp.html", user=user, keys=[])
+
+
+@router.post("/mcp", response_class=HTMLResponse)
+async def mcp_create_key(request: Request) -> Response:
+    user = await current_user(request)
+    if user is None:
+        return RedirectResponse("/login", status_code=303)
+    return _render(
+        request,
+        "mcp.html",
+        user=user,
+        keys=[],
+        message="WIP",
+    )

@@ -29,6 +29,10 @@ def password_problem(value: str) -> str | None:
     return None
 
 
+def new_csrf_token() -> str:
+    return secrets.token_urlsafe(32)
+
+
 def hash_password(password: str) -> str:
     salt = secrets.token_bytes(16)
     digest = hashlib.scrypt(password.encode(), salt=salt, **_SCRYPT)

@@ -15,6 +15,7 @@
           <a class="link-secondary text-decoration-none" href="/mcp">MCP</a>
           <a class="link-secondary text-decoration-none" href="/account">{{ user.email }}</a>
           <form method="post" action="/logout" class="m-0">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <button class="btn btn-sm btn-outline-secondary">log out</button>
           </form>
         {% else %}

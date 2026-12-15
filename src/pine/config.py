@@ -6,6 +6,7 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql://pine:pine@localhost:5432/pine"
     session_cookie: str = "pine_session"
+    csrf_cookie: str = "pine_csrf"
     session_ttl_hours: int = 24 * 7
     secure_cookies: bool = False
     debug: bool = False

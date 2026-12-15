@@ -82,6 +82,7 @@ async def update_account(
     confirm: str,
     moodle_url: str,
     moodle_wstoken: str,
+    moodle_disconnect: bool = False,
 ) -> tuple[dict[str, Any] | None, str | None]:
 
     # returns (updated_user, error) validates and applys an account update
@@ -109,6 +110,16 @@ async def update_account(
         if new_password != confirm:
             return None, "new passwords do not match"
 
+    # a blank token keeps the stored one, clearing the url or disconnecting drops it
+    if moodle_disconnect:
+        moodle_url = ""
+        moodle_wstoken = ""
+    else:
+        moodle_url = moodle_url.strip()
+        moodle_wstoken = moodle_wstoken.strip() or (user.get("moodle_wstoken") or "")
+        if not moodle_url:
+            moodle_wstoken = ""
+
     password_hash = hash_password(new_password) if new_password else stored
     try:
         async with connection() as conn:
@@ -121,8 +132,8 @@ async def update_account(
                     (
                         normalise_email(email),
                         password_hash,
-                        moodle_url,
-                        moodle_wstoken,
+                        moodle_url or None,
+                        moodle_wstoken or None,
                         user["id"],
                     ),
                 )

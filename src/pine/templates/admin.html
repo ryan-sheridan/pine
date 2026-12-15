@@ -4,6 +4,7 @@
 
 <form method="post" action="/admin" class="card">
   <div class="card-body">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <div class="mb-3">
       <label class="form-label" for="password">Admin password</label>
       <input class="form-control" id="password" name="password" type="password" required>

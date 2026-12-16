@@ -38,13 +38,13 @@
                 {% else %}
                   <span class="badge text-bg-secondary">deactive</span>
                 {% endif %}
-                <form method="post" action="/mcp/{{ key.id }}/toggle" class="m-0">
+                <form method="post" action="/keys/{{ key.id }}/toggle" class="m-0">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                   <button class="btn btn-sm btn-outline-secondary">
                     {{ "deactivate" if key.active else "activate" }}
                   </button>
                 </form>
-                <form method="post" action="/mcp/{{ key.id }}/delete" class="m-0"
+                <form method="post" action="/keys/{{ key.id }}/delete" class="m-0"
                       onsubmit="return confirm('delete this key? this cannot be undone')">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                   <button class="btn btn-sm btn-outline-danger">delete</button>
@@ -64,7 +64,7 @@
   </div>
 </div>
 
-<form method="post" action="/mcp" class="card">
+<form method="post" action="/keys" class="card">
   <div class="card-body">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <h2 class="h5 mb-3">Create a key</h2>

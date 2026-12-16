@@ -19,7 +19,7 @@ router = APIRouter(include_in_schema=False)
 
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 
-# Pages: / (home), /signup, /login, /logout, /account, /mcp, /admin.
+# Pages: / (home), /signup, /login, /logout, /account, /keys, /admin.
 
 
 def _render(
@@ -256,7 +256,7 @@ def _key_view(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-@router.get("/mcp", response_class=HTMLResponse)
+@router.get("/keys", response_class=HTMLResponse)
 async def mcp_page(request: Request) -> Response:
     user = await current_user(request)
     if user is None:
@@ -265,7 +265,7 @@ async def mcp_page(request: Request) -> Response:
     return _render(request, "mcp.html", user=user, keys=[_key_view(k) for k in keys])
 
 
-@router.post("/mcp", response_class=HTMLResponse)
+@router.post("/keys", response_class=HTMLResponse)
 async def mcp_create_key(request: Request) -> Response:
     user = await current_user(request)
     if user is None:
@@ -284,7 +284,7 @@ async def mcp_create_key(request: Request) -> Response:
     )
 
 
-@router.post("/mcp/{key_id}/toggle")
+@router.post("/keys/{key_id}/toggle")
 async def mcp_toggle_key(request: Request, key_id: int) -> Response:
     user = await current_user(request)
     if user is None:
@@ -293,10 +293,10 @@ async def mcp_toggle_key(request: Request, key_id: int) -> Response:
     if not _csrf_ok(request, form):
         return _csrf_fail()
     await mcp_service.toggle_key(user["id"], key_id)
-    return RedirectResponse("/mcp", status_code=303)
+    return RedirectResponse("/keys", status_code=303)
 
 
-@router.post("/mcp/{key_id}/delete")
+@router.post("/keys/{key_id}/delete")
 async def mcp_delete_key(request: Request, key_id: int) -> Response:
     user = await current_user(request)
     if user is None:
@@ -305,4 +305,4 @@ async def mcp_delete_key(request: Request, key_id: int) -> Response:
     if not _csrf_ok(request, form):
         return _csrf_fail()
     await mcp_service.delete_key(user["id"], key_id)
-    return RedirectResponse("/mcp", status_code=303)
+    return RedirectResponse("/keys", status_code=303)

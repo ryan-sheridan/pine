@@ -50,18 +50,19 @@ async def list_keys(user_id: int) -> list[dict[str, Any]]:
     return rows
 
 
-# flip active/deactive, scoped to the owner; returns the new state or None
-async def toggle_key(user_id: int, key_id: int) -> bool | None:
+# flip active/deactive, scoped to the owner; returns the updated row or None
+async def toggle_key(user_id: int, key_id: int) -> dict[str, Any] | None:
     async with connection() as conn:
         row = await (
             await conn.execute(
                 "UPDATE mcp_keys SET active = NOT active "
-                "WHERE id = %s AND user_id = %s RETURNING active",
+                "WHERE id = %s AND user_id = %s "
+                "RETURNING id, name, key_hint, created_at, last_used_at, active",
                 (key_id, user_id),
             )
         ).fetchone()
         await conn.commit()
-    return row["active"] if row else None
+    return row
 
 
 # permanently remove a key, scoped to the owner

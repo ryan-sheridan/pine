@@ -126,3 +126,4 @@ $RECYCLE.BIN/
 crash.log
 crash.*.log
 .pine-tf/
+infra/scripts/teardown-instances.sh

@@ -29,6 +29,19 @@ SCHEMA: list[LiteralString] = [
     )
     """,
     "CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)",
+    """
+    CREATE TABLE IF NOT EXISTS mcp_keys (
+        id           BIGSERIAL PRIMARY KEY,
+        user_id      BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        key_hash     TEXT NOT NULL UNIQUE,
+        key_hint     TEXT NOT NULL,
+        name         TEXT NOT NULL DEFAULT '',
+        created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+        last_used_at TIMESTAMPTZ,
+        active       BOOLEAN NOT NULL DEFAULT true
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_mcp_keys_user ON mcp_keys(user_id)",
     "ALTER TABLE users ADD COLUMN IF NOT EXISTS moodle_url TEXT",
     "ALTER TABLE users ADD COLUMN IF NOT EXISTS moodle_wstoken TEXT",
 ]

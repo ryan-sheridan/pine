@@ -14,7 +14,7 @@ async def moodle_info(request: Request) -> MoodleInfo | dict:
         return {"error": "not logged in"}
     if not user.get("moodle_url") or not user.get("moodle_wstoken"):
         return {"error": "no moodle account connected"}
-    info, error = await service.cached_user_info(user, refresh=True)
+    info, error = await service.cached_user_info(user)
     if error:
         return {"error": error}
     assert info is not None

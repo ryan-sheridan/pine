@@ -1,6 +1,6 @@
-# PINE - personal information and notes engine
+# PINE 
 
-a pipeline and mcp server for moodle and personal notes rag
+MCP as a service for moodle
 
 ## setup
 

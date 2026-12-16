@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h4 mb-1">MCP access</h1>
+<p class="small text-secondary mb-4">
+  Manage the API keys that let MCP clients connect to pine on your behalf.
+</p>
+
+{% if new_key %}
+  <div class="alert alert-success">
+      <p class="mb-2"><strong>API Key</strong> - copy it now, it won't be shown again.</p>
+    <code class="user-select-all">{{ new_key }}</code>
+  </div>
+{% endif %}
+
+<div class="card mb-4">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead>
+        <tr>
+          <th scope="col">Key</th>
+          <th scope="col">Name</th>
+          <th scope="col">Created</th>
+          <th scope="col">Last used</th>
+          <th scope="col">State</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for key in keys %}
+          <tr>
+            <td><code>{{ key.key }}</code></td>
+            <td>{{ key.name }}</td>
+            <td>{{ key.created }}</td>
+            <td>{{ key.last_used or "never" }}</td>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                {% if key.active %}
+                  <span class="badge text-bg-success">active</span>
+                {% else %}
+                  <span class="badge text-bg-secondary">deactive</span>
+                {% endif %}
+                <form method="post" action="/keys/{{ key.id }}/toggle" class="m-0">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <button class="btn btn-sm btn-outline-secondary">
+                    {{ "deactivate" if key.active else "activate" }}
+                  </button>
+                </form>
+                <form method="post" action="/keys/{{ key.id }}/delete" class="m-0"
+                      onsubmit="return confirm('delete this key? this cannot be undone')">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <button class="btn btn-sm btn-outline-danger">delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="5" class="text-secondary small py-4 text-center">
+              You have no API keys yet.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<form method="post" action="/keys" class="card">
+  <div class="card-body">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <h2 class="h5 mb-3">Create a key</h2>
+    <div class="mb-3">
+      <label class="form-label" for="name">Name</label>
+      <input class="form-control" id="name" name="name" type="text"
+             placeholder="optional, e.g. 'laptop'">
+    </div>
+    <button class="btn btn-dark w-100">create API key</button>
+  </div>
+</form>
+
+{% if keys %}
+  <div class="card mt-4" id="claude-desktop">
+    <div class="card-body">
+      <h2 class="h5 mb-3">Add to Claude Desktop</h2>
+      <p class="small mb-1"><strong>macOS:</strong> <code>~/Library/Application Support/Claude/claude_desktop_config.json</code></p>
+      <p class="small mb-3"><strong>Windows:</strong> <code>%APPDATA%\Claude\claude_desktop_config.json</code></p>
+      <pre class="bg-body-tertiary border rounded p-3 small mb-0" style="white-space: pre; overflow-x: auto;"><code>{
+  "mcpServers": {
+    "pine": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "{{ mcp_url }}",
+        "--allow-http",
+        "--no-oauth",
+        "--header",
+        "Authorization:${PINE_AUTH}"
+      ],
+      "env": {
+        "PINE_AUTH": "Bearer {{ new_key or 'pine_YOUR_KEY' }}"
+      }
+    }
+  }
+}</code></pre>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

@@ -13,7 +13,7 @@ async def account(request: Request) -> AccountOut:
     user = await current_user(request)
     if user is None:
         raise HTTPException(status_code=401, detail="not logged in")
-    return AccountOut(**user)
+    return AccountOut.from_user(user)
 
 
 # front end account update returns new -> AccountOut
@@ -30,8 +30,9 @@ async def account_update(body: AccountUpdateIn, request: Request) -> AccountOut:
         body.confirm,
         body.moodle_url.strip(),
         body.moodle_wstoken.strip(),
+        body.moodle_disconnect,
     )
     if error:
         raise HTTPException(status_code=422, detail=error)
     assert updated is not None
-    return AccountOut(**updated)
+    return AccountOut.from_user(updated)

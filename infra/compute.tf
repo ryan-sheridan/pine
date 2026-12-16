@@ -1,4 +1,4 @@
-// describe our single ec2 instance
+// describe our ec2 instances
 resource "aws_instance" "pine" {
   ami                         = data.aws_ami.ubuntu.id
   instance_type               = var.instance_type
@@ -25,9 +25,18 @@ resource "aws_instance" "pine" {
       sleep 2
     done
     usermod -aG docker ubuntu
+
+    # wait for pinedb before starting the app
+    for i in $(seq 1 120); do
+      docker network inspect pine >/dev/null 2>&1 && break
+      sleep 5
+    done
+
     docker pull ${var.image} || true
     docker rm -f pine || true
-    docker run -d --name pine --restart unless-stopped -p 80:8000 ${var.image}
+    docker run -d --name pine --restart unless-stopped --network pine \
+      -e DATABASE_URL=postgresql://pine:pine@pine-db:5432/pine \
+      -p 80:8000 ${var.image}
   EOF
 
   tags = {
@@ -62,9 +71,18 @@ resource "aws_instance" "pine_stage" {
       sleep 2
     done
     usermod -aG docker ubuntu
+
+    for i in $(seq 1 120); do
+      docker network inspect pine >/dev/null 2>&1 && break
+      sleep 5
+    done
+
     docker pull ${var.image} || true
     docker rm -f pine || true
-    docker run -d --name pine --restart unless-stopped -e DEBUG=true -p 80:8000 ${var.image}
+    docker run -d --name pine --restart unless-stopped --network pine \
+      -e DEBUG=true \
+      -e DATABASE_URL=postgresql://pine:pine@pine-db:5432/pine \
+      -p 80:8000 ${var.image}
   EOF
 
   tags = {

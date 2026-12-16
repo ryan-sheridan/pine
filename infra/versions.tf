@@ -9,6 +9,10 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 5.0"
     }
+    docker = {
+      source  = "kreuzwerker/docker"
+      version = "~> 3.5"
+    }
   }
 }
 
@@ -20,4 +24,14 @@ provider "aws" {
       Project = "pine"
     }
   }
+}
+
+provider "docker" {
+  alias = "stage"
+  host  = "ssh://ubuntu@${aws_eip.pine_stage.public_ip}"
+}
+
+provider "docker" {
+  alias = "prod"
+  host  = "ssh://ubuntu@${aws_eip.pine.public_ip}"
 }

@@ -59,6 +59,19 @@ async def find_user(email: str) -> dict[str, Any] | None:
     return _clean(row)
 
 
+# find user via id, used by the mcp key auth path
+async def get_user(user_id: int) -> dict[str, Any] | None:
+    async with connection() as conn:
+        row = await (
+            await conn.execute(
+                "SELECT id, email, created_at, moodle_url, moodle_wstoken "
+                "FROM users WHERE id = %s",
+                (user_id,),
+            )
+        ).fetchone()
+    return _clean(row)
+
+
 # auth user via email + password
 async def authenticate(email: str, password: str) -> dict[str, Any] | None:
     async with connection() as conn:

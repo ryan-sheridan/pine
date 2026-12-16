@@ -14,7 +14,7 @@ INITIALIZE = {
 }
 
 
-def test_mcp_server_is_mounted():
+def test_mcp_requires_api_key():
     with TestClient(app) as client:
         response = client.post(
             "/mcp",
@@ -22,6 +22,5 @@ def test_mcp_server_is_mounted():
             headers={"Accept": "application/json, text/event-stream"},
         )
 
-    assert response.status_code == 200
-    assert "serverInfo" in response.text
-    assert "pine" in response.text
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"

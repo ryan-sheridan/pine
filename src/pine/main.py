@@ -2,17 +2,22 @@ import logging
 from contextlib import AsyncExitStack, asynccontextmanager
 
 from fastapi import FastAPI
+from starlette.middleware import Middleware
 
 from pine import db
 from pine.api.routes import router
 from pine.config import settings
-from pine.mcp_server import mcp
+from pine.mcp_server import PineKeyAuth, mcp
 from pine.web import router as web_router
 
 log = logging.getLogger("pine")
 
 # streamable http transport, served at exactly /mcp (mounted last in app)
-mcp_app = mcp.http_app(path="/mcp", stateless_http=True)
+mcp_app = mcp.http_app(
+    path="/mcp",
+    stateless_http=True,
+    middleware=[Middleware(PineKeyAuth)],
+)
 
 
 @asynccontextmanager

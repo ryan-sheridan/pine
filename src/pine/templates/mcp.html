@@ -76,4 +76,33 @@
     <button class="btn btn-dark w-100">create API key</button>
   </div>
 </form>
+
+{% if keys %}
+  <div class="card mt-4" id="claude-desktop">
+    <div class="card-body">
+      <h2 class="h5 mb-3">Add to Claude Desktop</h2>
+      <p class="small mb-1"><strong>macOS:</strong> <code>~/Library/Application Support/Claude/claude_desktop_config.json</code></p>
+      <p class="small mb-3"><strong>Windows:</strong> <code>%APPDATA%\Claude\claude_desktop_config.json</code></p>
+      <pre class="bg-body-tertiary border rounded p-3 small mb-0" style="white-space: pre; overflow-x: auto;"><code>{
+  "mcpServers": {
+    "pine": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "{{ mcp_url }}",
+        "--allow-http",
+        "--no-oauth",
+        "--header",
+        "Authorization:${PINE_AUTH}"
+      ],
+      "env": {
+        "PINE_AUTH": "Bearer {{ new_key or 'pine_YOUR_KEY' }}"
+      }
+    }
+  }
+}</code></pre>
+    </div>
+  </div>
+{% endif %}
 {% endblock %}

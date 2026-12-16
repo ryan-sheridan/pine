@@ -262,7 +262,13 @@ async def mcp_page(request: Request) -> Response:
     if user is None:
         return RedirectResponse("/login", status_code=303)
     keys = await mcp_service.list_keys(user["id"])
-    return _render(request, "mcp.html", user=user, keys=[_key_view(k) for k in keys])
+    return _render(
+        request,
+        "mcp.html",
+        user=user,
+        keys=[_key_view(k) for k in keys],
+        mcp_url=f"{str(request.base_url).rstrip('/')}/mcp",
+    )
 
 
 @router.post("/keys", response_class=HTMLResponse)
@@ -281,6 +287,7 @@ async def mcp_create_key(request: Request) -> Response:
         user=user,
         keys=[_key_view(k) for k in keys],
         new_key=raw,
+        mcp_url=f"{str(request.base_url).rstrip('/')}/mcp",
     )
 
 
